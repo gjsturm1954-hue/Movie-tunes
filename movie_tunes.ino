@@ -5,10 +5,11 @@
  * Hardware:
  * - Button on pin 3 (with INPUT_PULLUP)
  * - Buzzer on pin 8
- * - LCD (optional, for display)
+ * - I2C LCD Display (16x2) on SDA/SCL pins (0x27 address)
  */
 
-#include <LiquidCrystal.h>
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
 #include "pitches.h"
 #include "startrek.h"
 
@@ -16,10 +17,9 @@
 const int buttonPin = 3;      // Button input pin
 const int buzzerPin = 8;      // Buzzer output pin
 
-// ===== LCD PIN DEFINITIONS (if using LCD) =====
-// Uncomment and adjust if using an LCD display
-// const int rs = 12, en = 11, d4 = 5, d5 = 4, d6 = 6, d7 = 7;
-// LiquidCrystal lcd(rs, en, d4, d5, d6, d7);
+// ===== I2C LCD SETUP =====
+// Initialize the LCD with I2C address 0x27, 16 columns, 2 rows
+LiquidCrystal_I2C lcd(0x27, 16, 2);
 
 // ===== STATE VARIABLES =====
 int track = 0;                // Current track (0, 1, 2, etc.)
@@ -37,11 +37,19 @@ void setup() {
   // Initialize Serial (for debugging)
   Serial.begin(9600);
   
-  // Uncomment if using LCD
-  // lcd.begin(16, 2);
-  // lcd.print("Movie Tunes");
-  // delay(2000);
-  // lcd.clear();
+  // Initialize I2C LCD
+  lcd.init();                   // Initialize the LCD
+  lcd.backlight();              // Turn on the backlight
+  
+  // Display welcome message
+  lcd.print("Movie Tunes");
+  lcd.setCursor(0, 1);
+  lcd.print("Press button...");
+  delay(3000);
+  
+  // Clear display
+  lcd.clear();
+  updateDisplay();
 }
 
 void loop() {
@@ -66,23 +74,30 @@ void loop() {
 }
 
 void updateDisplay() {
-  // Update LCD or Serial with current track
-  Serial.print("Now playing track: ");
-  Serial.println(track);
+  // Clear the display
+  lcd.clear();
   
-  // Uncomment if using LCD
-  // lcd.clear();
-  // switch(track) {
-  //   case 0:
-  //     lcd.print("Imperial March");
-  //     break;
-  //   case 1:
-  //     lcd.print("Star Wars");
-  //     break;
-  //   case 2:
-  //     lcd.print("Star Trek");
-  //     break;
-  // }
+  // Display current track on LCD
+  switch(track) {
+    case 0:
+      lcd.print("Now Playing:");
+      lcd.setCursor(0, 1);
+      lcd.print("Imperial March");
+      Serial.println("Now playing track: Imperial March");
+      break;
+    case 1:
+      lcd.print("Now Playing:");
+      lcd.setCursor(0, 1);
+      lcd.print("Star Wars");
+      Serial.println("Now playing track: Star Wars Theme");
+      break;
+    case 2:
+      lcd.print("Now Playing:");
+      lcd.setCursor(0, 1);
+      lcd.print("Star Trek");
+      Serial.println("Now playing track: Star Trek");
+      break;
+  }
 }
 
 void playTrack(int trackNum) {
